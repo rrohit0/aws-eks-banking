@@ -1,0 +1,63 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: banking-api
+  labels:
+    app: banking-api
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: banking-api
+
+  template:
+    metadata:
+      labels:
+        app: banking-api
+
+    spec:
+      containers:
+        - name: banking-api
+          image: banking-api:v3
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - containerPort: 5000
+
+          env:
+            - name: APP_ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: banking-api-config
+                  key: APP_ENV
+
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: banking-api-secret
+                  key: DB_PASSWORD
+
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"

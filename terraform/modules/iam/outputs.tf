@@ -1,0 +1,12 @@
+
+# EKS Cluster IAM Role ARN
+output "eks_cluster_role_arn" {
+  description = "ARN of the EKS cluster IAM role"
+  value       = aws_iam_role.eks_cluster.arn
+}
+
+# EKS Worker Node IAM Role ARN
+output "eks_node_role_arn" {
+  description = "ARN of the EKS worker node IAM role"
+  value       = aws_iam_role.eks_node.arn
+}

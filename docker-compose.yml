@@ -1,0 +1,10 @@
+
+services:
+  banking-api:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: banking-compose
+    ports:
+      - "5000:5000"
+    restart: unless-stopped

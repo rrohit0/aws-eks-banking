@@ -1,0 +1,18 @@
+
+replicaCount: 1
+
+env:
+  - name: APP_ENV
+    value: "development"
+
+  - name: DB_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: banking-api-secret
+        key: DB_PASSWORD
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 50
