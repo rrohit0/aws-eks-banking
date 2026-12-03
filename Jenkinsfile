@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -11,11 +10,22 @@ pipeline {
 
         stage('Verify Application') {
             steps {
-                sh 'echo Banking API project files verified'
+                echo 'Verifying Banking API files'
+
                 sh 'ls -la app'
                 sh 'test -f app/app.py'
                 sh 'test -f app/requirements.txt'
                 sh 'test -f app/Dockerfile'
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                echo 'Building Banking API Docker image'
+
+                sh 'docker build -t banking-api:${BUILD_NUMBER} ./app'
+
+                sh 'docker images banking-api'
             }
         }
     }
