@@ -9,27 +9,48 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
+                checkout scm
                 echo 'Source code checked out from GitHub'
             }
         }
 
         stage('Verify Application') {
             steps {
-                echo 'Verifying Banking API files'
+                sh '''
+                    ls -la app
+                    test -f app/app.py
+                    test -f app/requirements.txt
+                    test -f app/Dockerfile
+                '''
+            }
+        }
 
-                sh 'ls -la app'
-                sh 'test -f app/app.py'
-                sh 'test -f app/requirements.txt'
-                sh 'test -f app/Dockerfile'
+        stage('Get Git Commit ID') {
+            steps {
+                script {
+                    env.GIT_COMMIT_SHORT = sh(
+                        script: 'git rev-parse --short HEAD',
+                        returnStdout: true
+                    ).trim()
+
+                    env.IMAGE_TAG = env.GIT_COMMIT_SHORT
+
+                    echo "Git commit: ${env.GIT_COMMIT_SHORT}"
+                    echo "Docker image: ${env.IMAGE_NAME}:${env.IMAGE_TAG}"
+                }
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                echo 'Building Banking API Docker image'
+                sh '''
+                    docker build \
+                      -t ${IMAGE_NAME}:${BUILD_NUMBER} \
+                      -t ${IMAGE_NAME}:${IMAGE_TAG} \
+                      ./app
 
-                sh 'docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} ./app'
-                sh 'docker images ${IMAGE_NAME}'
+                    docker images ${IMAGE_NAME}
+                '''
             }
         }
 
@@ -43,7 +64,7 @@ pipeline {
                             docker run -d \
                               --name banking-api-test \
                               -p 5002:5000 \
-                              ${IMAGE_NAME}:${BUILD_NUMBER}
+                              ${IMAGE_NAME}:${IMAGE_TAG}
 
                             sleep 5
 
