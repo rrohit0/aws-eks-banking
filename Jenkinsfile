@@ -1,5 +1,10 @@
+
 pipeline {
     agent any
+
+    environment {
+        IMAGE_NAME = 'banking-api'
+    }
 
     stages {
         stage('Checkout') {
@@ -23,9 +28,37 @@ pipeline {
             steps {
                 echo 'Building Banking API Docker image'
 
-                sh 'docker build -t banking-api:${BUILD_NUMBER} ./app'
+                sh 'docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} ./app'
+                sh 'docker images ${IMAGE_NAME}'
+            }
+        }
 
-                sh 'docker images banking-api'
+        stage('Test Application') {
+            steps {
+                script {
+                    try {
+                        sh '''
+                            docker rm -f banking-api-test || true
+
+                            docker run -d \
+                              --name banking-api-test \
+                              -p 5002:5000 \
+                              ${IMAGE_NAME}:${BUILD_NUMBER}
+
+                            sleep 5
+
+                            docker run --rm --network host \
+                              curlimages/curl:latest \
+                              -f http://127.0.0.1:5002/health
+
+                            docker run --rm --network host \
+                              curlimages/curl:latest \
+                              -f http://127.0.0.1:5002/api/accounts
+                        '''
+                    } finally {
+                        sh 'docker rm -f banking-api-test || true'
+                    }
+                }
             }
         }
     }
